@@ -1,0 +1,151 @@
+/* The shot workspace is isolated from the modeling UI. */
+#director{--controls:clamp(340px,29vw,434px);--tray:110px;--trans:50px;--bar:55px;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;min-width:760px;min-height:536px;border:0;border-radius:0;overflow:hidden;background:#16191f;font-size:13px;margin:0}
+#director[open]{display:grid;grid-template-rows:var(--bar) minmax(0,1fr) auto}
+#director::backdrop{background:#13151a}
+#director button{font-size:12px;gap:6px;padding:0 9px}
+#director button.primary{padding:0 15px}
+.dcHead{padding:0 18px;gap:7px;background:#23262d;border-bottom:1px solid #101216}
+.dcBrand,.dcProject{display:flex;align-items:center;gap:9px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.dcBrand{font-weight:650;font-size:16px;flex:none}
+.dcBrand svg{color:var(--accent)}
+.dcProject{max-width:20vw;display:block;color:#d6d9e0}
+.dcDims{margin-left:7px}
+#dcDraft{font-size:12px;color:#a5acb8;margin-right:7px}
+#dcDraft.changed{color:var(--accent)}
+.dcPanels{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--controls)}
+.dcPanels section{min-height:0;min-width:0}
+.dcFinder{display:grid;grid-template-rows:48px minmax(0,1fr) 35px}
+.dcTools,.dcMapBar{padding:0 13px;gap:5px;background:#202329}
+#director .segments button{font-size:12px}
+.dcTools .segments,.dcMapBar .segments{flex:none}
+.dcInfo{font-size:12px;color:var(--muted);padding:0 14px;background:#1d2026}
+.dcInfo span,.dcMapActions small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dcLens{font-variant-numeric:tabular-nums;color:#c1c8d3}
+.dcStage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0;background:#101216;min-width:0}
+#dcFrameBox{position:relative;contain:size;overflow:hidden;background:white;box-shadow:0 4px 28px #0004;flex:none}
+#dcFrameBox canvas{position:absolute;inset:0;height:100%;width:100%}
+#dcCanvas{cursor:grab}#dcCanvas:active{cursor:grabbing}
+#dcOverlay{pointer-events:none}
+#dcFlash,.dcBadge{position:absolute;z-index:2;pointer-events:none;border-radius:6px;border:1px solid #FFFFFF2B;padding:7px 12px;background:#181c24ed;color:#fff;font-size:12px}
+#dcFlash{bottom:14px;max-width:96%;text-align:center}
+.dcBadge{top:12px;left:12px;color:#ffc271}
+#dcSmall{display:none}
+.dcControl{display:grid;grid-template-rows:48px minmax(130px,1fr) 40px 39px minmax(0,min(306px,37vh));background:#23262c;border-left:1px solid #101217;overflow:hidden}
+#director .dcMapBar button:not(.on){color:#c3c9d3}
+#director .dcMapBar button:not(.segments button){padding:0;width:27px;height:27px;font-size:17px}
+.dcMapArea{position:relative;min-height:0;background:#181b21;overflow:hidden}
+#dcMap,#dcRuler{position:absolute;inset:0;width:100%;height:100%}
+.dcMapActions{gap:3px;background:#1d2026;padding:0 10px}
+#director .dcMapActions button{height:27px;padding:0 6px;flex:none}
+.dcMapActions i{height:8px;width:8px;border-radius:50%;background:#ffb856}
+.dcMapActions button+button i{background:#50dfd3}
+.dcMapActions small{text-align:right;margin-left:5px;font-size:11px}
+.dcTabs{padding:0 10px;border-bottom:1px solid var(--border);gap:6px}
+#director .dcTabs button{flex:1;height:100%;border-radius:0;border-bottom:2px solid transparent;color:var(--muted);font-weight:600}
+#director .dcTabs button.on{color:var(--accent);border-color:transparent transparent var(--accent);background:transparent}
+.dcSettings{padding:12px 14px 14px;overflow:auto;scrollbar-width:thin;scrollbar-color:#464c55 transparent;min-height:0}
+.dcPane{display:flex;flex-direction:column;gap:10px;min-height:0;font-size:12px}
+.dcPane .row{gap:5px}
+.dcPane input:not([type=checkbox],[type=range]),.dcPane select{height:29px;padding:4px 5px;font-size:12px}
+.dcPane .row button{height:29px}
+.dcKeyNo{color:var(--accent);font-weight:600}
+.dcXYZ{display:grid;grid-template-columns:30px repeat(3,minmax(0,1fr));gap:8px;align-items:center}
+.dcXYZ b{font-weight:500}
+.dcXYZ label{color:var(--muted);gap:5px}
+.dcXYZ input{width:100%;text-align:center;color:var(--text)}
+.dcXYZ:nth-child(2) b{color:#ffb856}
+.dcXYZ:nth-child(3) b{color:#50dfd3}
+#director .dcHeight button{font-size:12px;padding:0 8px;height:26px;background:var(--ui)}
+.dcHeight .check{margin-left:auto;gap:4px;font-size:11px}
+.dcSlider{display:flex;gap:6px}
+.dcSlider input[type=range]{flex:1}
+.dcSlider input[type=number]{width:52px}
+.dcNote{font-size:12px;line-height:1.65;color:#aab2c0}
+.dcRecipes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#director .dcRecipes button{padding:0 3px}
+#director .dcRecipes .on{border-color:#ffb8567a;background:#ffb8561a;color:var(--accent)}
+.dcMotionNumbers label,.dcTimingValues label{flex:1}
+.dcTimingValues label:first-child,.dcTimingValues label:last-child{flex:1.4}
+.dcTimingValues label{gap:4px}
+.dcMotionNumbers label:first-child{margin-right:6px}
+#dcSpan{color:var(--accent)}
+#dcCurve{height:83px;width:100%;background:#181b20;border-radius:6px}
+.dcBottom{display:grid;grid-template-rows:var(--trans) var(--tray);border-top:1px solid #101218}
+#dcStrip{height:100%}
+.dcTransport{padding:0 15px;background:#262930;gap:6px}
+#director .dcTransport button{width:28px;height:30px;padding:0}
+#director .dcTransport #dcRecord{width:auto;padding:0 10px}
+#director .dcTransport #dcPlay{background:var(--accent);border-radius:50%;width:30px;color:#211e1a}
+#dcScrub{position:relative;height:36px;min-width:90px;margin:0 9px}
+#dcFrame{width:54px;color:var(--accent);font-weight:620;text-align:center}
+.dcTransport select,.dcTransport input,.dcTools select{height:29px;font-size:12px}
+#dcVeil{display:grid;position:absolute;inset:0;z-index:5;background:#080b108f;place-items:center;backdrop-filter:blur(4px)}
+.dcPopup{width:min(445px,85vw);background:#23262d;padding:20px 22px;border-radius:13px;border:1px solid #454955;box-shadow:0 10px 36px #0004;line-height:1.8;max-height:90vh;overflow:auto}
+#dcPopupBody{color:#c6cdd9;margin:12px 0 18px}
+#dcPopupBody p+p{margin-top:8px}
+#dcPopupBody b{color:var(--accent);font-weight:550}
+#director.enlarged{--controls:53vw}
+#director.enlarged .dcControl{grid-template-rows:46px 1fr 40px}
+#director.enlarged :is(.dcSettings,.dcTabs){display:none}
+#director.enlarged #dcCompare{display:none}
+#director.cleanView{grid-template-rows:1fr var(--trans)}
+#director.cleanView :is(.dcHead,.dcControl,.dcTools,.dcInfo,#dcStrip){display:none}
+#director.cleanView :is(.dcPanels,.dcFinder){grid-template-columns:1fr;grid-template-rows:1fr}
+#director.cleanView #dcSmall{display:flex;position:absolute;right:12px;top:12px;opacity:.24}
+#director.cleanView #dcSmall:hover{opacity:1}
+#director.cleanView .dcBottom{grid-template-rows:var(--trans)}
+#director.trial :is(#dcStrip,#dcScrub,.dcSettings input,.dcSettings select,#dcMap,#dcCanvas){pointer-events:none;opacity:.8}
+#director.trial #dcCanvas,#director.trial #dcMap{opacity:1}
+@media(max-height:815px){
+ #director{--bar:46px;--trans:43px;--tray:92px}
+ .dcFinder{grid-template-rows:41px 1fr 30px}
+ .dcControl{grid-template-rows:41px minmax(130px,1fr) 33px 34px minmax(0,min(258px,37vh))}
+ .dcSettings{padding:9px 12px}
+ .dcPane{gap:7px}
+ #dcCurve{height:69px}
+ .dcNote{font-size:11px;line-height:1.48}
+ #director .dcRecipes button{height:28px}
+ .dcRecipes{gap:4px}
+}
+@media(max-width:1110px){
+ #director{--controls:320px}
+ #dcCompare,.dcDims,#dcDraft{display:none}
+ .dcTools,.dcMapBar,.dcTransport,.dcHead{padding:0 8px;gap:3px}
+ #director .dcTools button,#director .dcHead button,#director .dcHeight button{padding:0 6px}
+ .dcSettings{padding-left:10px;padding-right:10px}
+ #dcLens{font-size:11px}
+ #director.enlarged .dcTools :is(#dcGuides,svg:not(#dcBig svg)){display:none}
+}
+@media(max-width:920px){
+ .dcTransport .divider,#dcFirst,#dcLast,#dcLens,#dcExport,#dcGestures svg{display:none}
+ #director{--controls:300px}
+ .dcTools select{width:80px;padding:3px}
+ #director .dcTools button{padding:0 5px}
+ #director .dcHeight button{padding:0 4px}
+ .dcXYZ{gap:3px}
+ #director .dcTabs button{padding:0 6px}
+ .dcControl .dcNote,.dcMapActions small{font-size:11px}
+ .dcHead{padding:0 9px}
+ #directorBtn i{display:none}
+}
+@media(max-height:655px){
+ #director{--tray:84px;--trans:40px;--bar:43px}
+ .dcControl{grid-template-rows:37px minmax(113px,1fr) 30px 32px minmax(0,36vh)}
+ .dcSettings{padding:6px 10px}
+ #director .dcPane input:not([type=checkbox],[type=range]),#director .dcPane select,#director .dcPane .row button{height:25px}
+ .dcPane{gap:5px}
+ #director .dcRecipes button{height:24px}
+ #dcCurve{height:51px}
+ .dcFinder{grid-template-rows:39px 1fr 26px}
+}
+
+#dcCanvas{touch-action:none}
+#director #dcTrim{width:auto;padding:0 4px;white-space:nowrap}
+#director .dcInfo span{flex-shrink:1}
+#dcRestart{white-space:nowrap}
+@media(max-width:980px){
+ .dcProject{max-width:12vw}
+ #director .dcHead #dcRestart{padding:0 5px}
+ #director .dcHeight button{padding:0 5px}
+}
+@media(max-width:880px){.dcProject,#director .dcHead .divider{display:none}}

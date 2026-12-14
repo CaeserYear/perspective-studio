@@ -1,0 +1,47 @@
+/* Thumbnail gallery */
+#dialog.catalogue,#dialog.sculptor{width:1000px;height:min(760px,92vh);max-height:94vh}
+#dialog.catalogue[open],#dialog.sculptor[open]{display:flex;flex-direction:column;overflow:hidden}
+:is(.catalogue,.sculptor) #body{flex:1;min-height:0;gap:12px;padding:15px 19px 16px;user-select:none}
+:is(.catalogue,.sculptor) .modalTitle{padding:10px 14px 10px 19px}
+.libTop input{height:34px}
+.libMain{min-height:0;flex:1;display:grid;grid-template-columns:144px 1fr;gap:15px}
+.libMain.onlyScenes{grid-template-columns:1fr}
+#libTabs,.libContent,.sculptRight{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#555b67 transparent}
+#libTabs{padding-right:12px;border-right:1px solid var(--border)}
+.libTab{justify-content:space-between;width:100%;height:38px;margin-bottom:5px;padding:0 10px}
+.libTab.on small{color:inherit}
+.libTab:last-child{border-top:1px solid var(--border);margin-top:10px}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.libContent{padding:2px 6px 4px 2px}
+.modelCard{flex-direction:column;gap:0;width:100%;height:auto;padding:0;overflow:hidden;background:#30343b;border:2px solid transparent;border-radius:9px;align-items:stretch}
+.modelCard.chosen,.modelCard:hover{border-color:var(--accent);color:var(--accent)}
+.modelCard canvas{width:100%;background:#444951;border-radius:6px 6px 0 0}
+.modelCard span{display:flex;align-items:center;justify-content:space-between;padding:7px 9px;font-weight:530;min-height:33px}
+.modelCard small{font-size:10px}
+.libBottom{border-top:1px solid var(--border);padding-top:12px;min-height:44px}
+#catalogueTip,#cutStatus{white-space:normal;line-height:1.6}
+#insertPreset{max-width:230px;overflow:hidden}
+.group .pair button{font-size:12px;padding:0 5px}
+#panel .group .unit input{min-width:0}
+#tabs{padding:0 6px;gap:2px}
+#tabs button{padding:0 5px}
+#rail button{max-height:calc((100% - 56px)/8);min-height:38px}
+@media(max-width:950px){#cards{grid-template-columns:repeat(3,minmax(0,1fr))}.libMain{grid-template-columns:122px 1fr;gap:8px}.libTab{padding:0 5px}.group .pair button svg{display:none}}
+@media(max-height:640px){#rail button{gap:1px}#rail button svg{height:16px}#rail .divider{min-height:1px;margin:0}#rail{gap:1px}}
+/* Surface editing */
+.sculptLayout{min-height:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr) 306px;gap:18px}
+.sculptLeft{min-width:0;min-height:0;display:flex;flex-direction:column;gap:12px}
+#surfaceMat{display:flex;align-items:center;justify-content:center;min-height:0;flex:1 1 0;contain:size;overflow:hidden;border-radius:8px;background:repeating-conic-gradient(#38424b 0 25%,#333b43 0 50%) 50% / 22px 22px}
+#surfaceCanvas{max-width:100%;max-height:100%;cursor:crosshair}
+.sculptRight{display:flex;flex-direction:column;gap:11px;border-left:1px solid var(--border);padding:0 8px 4px 18px}
+.sculptRight>*{flex:none}
+#cutControls,#baseControls:not([hidden]){display:flex;flex-direction:column;gap:7px}
+.cutSelect{border-top:1px solid var(--border);padding-top:13px}
+#cutTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#cutTools button{font-size:12px;padding:0 2px}
+#cutTools .on{border-color:#e9a95090;color:var(--accent);background:#ffb4511c}
+#holeTip{line-height:1.7}
+.sculptActions{border-top:1px solid var(--border);padding-top:12px;gap:12px}
+#cutStatus{font-size:12px}
+@media(max-height:800px){.sculptRight{gap:8px}.sculptRight input:not([type=range]){height:26px}.sculptRight button{height:28px}#cutControls,#baseControls:not([hidden]){gap:5px}.sculptActions{padding-top:8px}#dialog.sculptor{height:94vh}}
+@media(max-width:910px){.sculptLayout{grid-template-columns:minmax(0,1fr) 278px;gap:12px}.sculptRight{padding-left:11px;font-size:12px}.sculptLeft small,.sculptLeft button{font-size:11px}}

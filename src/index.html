@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>镜头草稿台 · 残阳</title>
+<style>/* styles */</style></head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 34 34" width="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 27V8L14 3v19zM14 3l17 6v20l-17-7m17-13L3 27m0-19 28 21"/><path d="M21 6v19"/></svg>镜头草稿台</div>
+ <div class="divider"></div>
+ <button id="project" title="新建或切换示例场景"><i data-i="layers"></i><b id="sceneName"></b><i data-i="down"></i></button>
+ <div class="fill"></div>
+ <span id="saved" class="muted"></span>
+ <button id="undo" title="撤销 ⌘ Z" data-i="undo"></button><button id="redo" title="重做 ⇧ ⌘ Z" data-i="redo"></button>
+ <div class="divider"></div>
+ <button id="helpBtn" title="上手指南与快捷键" data-i="help"></button>
+ <button id="newScene" title="新建空白场景，可撤销"><i data-i="plus"></i><span>新建</span></button>
+ <button id="load" title="打开镜头工程 JSON"><i data-i="folder"></i><span>打开</span></button>
+ <button id="save" title="保存镜头工程 JSON ⌘ S"><i data-i="save"></i><span>保存</span></button>
+ <button id="directorBtn" class="tint" title="摆机位、取景与试拍 C"><i data-i="camera"></i>镜头台</button>
+ <button class="primary" id="exportBtn"><i data-i="export"></i>导出</button>
+ <input type="file" id="file" accept=".json,application/json" hidden>
+</header>
+<main>
+ <nav id="rail" aria-label="画布工具"></nav>
+ <section id="desk">
+  <div id="toolbar" class="row">
+   <label class="pick"><i data-i="persp"></i><select id="persp" title="快速调整透视方向"><option value="free">自由透视</option><option value="one">一点透视</option><option value="two">两点透视</option><option value="three">三点透视</option></select></label>
+   <div class="divider"></div>
+   <button id="guides" title="显示或隐藏全部辅助线 G"><i data-i="rays"></i>透视线</button>
+   <button id="grid" title="工作面网格"><i data-i="grid"></i>网格</button>
+   <button id="snap" title="吸附到工作面格点"><i data-i="magnet"></i>吸附</button>
+   <button id="lockView" title="锁定画布上的相机手势，防止误动镜头"><i data-i="lock"></i>锁构图</button>
+   <div class="fill"></div>
+   <label class="pick"><i data-i="pen"></i><select id="style" title="画面风格"><option value="ink">黑白线稿</option><option value="color">彩色体块</option></select></label>
+   <button id="clean" data-i="expand" title="专注预览 F"></button>
+  </div>
+  <div id="workspace">
+   <div id="mat"><canvas id="cv" tabindex="0" aria-label="三维镜头画布"></canvas><canvas id="overlay"></canvas><div id="measure"></div></div>
+   <button id="exitClean" title="退出专注预览" hidden><i data-i="collapse"></i>退出预览</button>
+   <div id="toast" role="status" hidden></div>
+  </div>
+  <div id="status" class="row"><span id="tip"></span><div class="fill"></div><button id="format" title="设置画幅与输出尺寸"></button></div>
+ </section>
+ <aside>
+  <div class="tabs" id="tabs"><button data-tab="build">搭建</button><button data-tab="position">定位</button><button data-tab="guide">透视</button><button data-tab="camera">相机</button></div>
+  <div id="panel"></div>
+ </aside>
+</main>
+<footer>
+ <section id="timeline">
+  <div class="row playback">
+   <button id="first" title="首帧" data-i="first"></button>
+   <button id="back" title="上一帧 ←" data-i="back"></button>
+   <button id="play" title="播放或暂停 空格" data-i="play"></button>
+   <button id="next" title="下一帧 →" data-i="next"></button>
+   <button id="last" title="末帧" data-i="last"></button>
+   <button id="loop" title="循环播放" data-i="loop"></button>
+   <div class="divider"></div>
+   <input type="number" id="frame" min="1" aria-label="当前帧"><span class="muted">/</span><input type="number" id="length" min="2" max="3600" title="总帧数，修改后等比调整关键帧"><span class="muted">帧</span>
+   <label class="pick"><select id="fps" title="每秒帧数"></select></label>
+   <span id="seconds" class="muted"></span>
+   <div class="fill"></div>
+   <button id="automove"><i data-i="camera"></i>快速运镜</button>
+   <button id="key" title="记录当前机位 K"><i data-i="key"></i>加关键帧</button>
+   <button id="removeKey" data-i="minusKey" title="删除当前关键帧"></button>
+  </div>
+  <div id="tracks">
+   <div class="laneLabel"><i data-i="camera"></i>相机</div>
+   <div id="track"><canvas id="ruler" aria-label="时间轴，点击跳帧，拖动菱形可移动关键帧"></canvas></div>
+  </div>
+ </section>
+ <section id="easing">
+  <div class="row"><b>速度曲线</b><span id="segment" class="muted"></span><div class="fill"></div><select id="ease" aria-label="缓动预设"></select></div>
+  <canvas id="plot" aria-label="拖动两个控制点，横轴时间、纵轴镜头进度" title="横轴为时间，纵轴为镜头进度。拖动两端的控制点调节速度"></canvas>
+ </section>
+</footer>
+<dialog id="director" aria-label="镜头台"></dialog>
+<dialog id="dialog"><div class="row modalTitle"><h2 id="dialogTitle"></h2><div class="fill"></div><button id="close" data-i="x" title="关闭"></button></div><div id="body"></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d'), R=Math.PI/180;
+/* studio */
+</script>
+</body>
+</html>
