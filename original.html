@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜头草稿台 · 本地版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#171c22;color:#eef0f4;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color-scheme:dark}main{max-width:1720px;margin:auto;padding:20px}h1{font-size:27px;margin:0}h2{font-size:16px;margin:0 0 8px}p{margin:0}small,.hint{color:#b8c2ce;font-size:13px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}header{margin-bottom:13px}.bar,.pair{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.bar{margin:8px 0}.pair>*{flex:1;min-width:0}.view{border:1px solid #45566a;border-radius:9px;overflow:hidden;background:#edf0f4;display:grid;place-items:center;min-width:0}canvas{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;outline-offset:-3px;touch-action:none;cursor:grab}canvas.drag{cursor:grabbing}canvas.place{cursor:crosshair}button,input,select{font:inherit;color:inherit;background:#2a3440;border:1px solid #465669;border-radius:5px;padding:5px 8px}input[type=checkbox]{accent-color:#9ce3c8}button{cursor:pointer}button:hover,button.on{border-color:#9ce3c8}button.primary{color:#102820;background:#9ce3c8;border-color:#9ce3c8;font-weight:650}button:disabled{opacity:.5;cursor:default}label{display:flex;align-items:center;gap:6px;font-size:14px}label input[type=number],label select{min-width:0;width:100%}aside{display:grid;gap:8px}details,.panel{border:1px solid #3b495a;border-radius:7px;background:#222a34;padding:9px 11px}summary{cursor:pointer;font-weight:650;margin-bottom:5px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}.fields label{display:grid;grid-template-columns:1fr 1fr;gap:5px}.fields .full{grid-column:1/-1;display:flex}.full input[type=range]{min-width:0;flex:1}.field-header{grid-column:1/-1;color:#a4cabc;letter-spacing:.04em;font-size:13px}.objselect{width:100%;margin-bottom:8px}.wide{width:100%}#out{min-height:1.5em;color:#aee3d2;margin-top:5px}input[type=color]{width:62px;height:28px;padding:1px 2px}kbd{font:inherit;border:1px solid #546171;border-radius:4px;padding:0 4px}.is-hidden{display:none!important}
+@media(max-width:970px){.layout{grid-template-columns:minmax(0,1fr)}aside{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){main{padding:10px}aside{grid-template-columns:1fr}}
+</style></head>
+<body><main>
+<header><h1>镜头草稿台 <small>本地版</small></h1><p class="hint">一个镜头、一套透视。色块和引导网格分开导出，不上传项目。</p></header>
+<div class="layout"><section>
+<div class="bar"><button data-scene="door">门框俯拍</button><button data-scene="roof">天台横拍</button><button data-scene="train">车厢内部</button><button data-scene="street">汽车与列车</button><button id="resetCam">重置机位</button></div>
+<div class="view"><canvas id="cv" tabindex="0" aria-label="透视镜头画面，拖动以调整机位"></canvas></div>
+<div class="bar"><button class="primary" id="eScene">导出全部色块 PNG</button><button id="eBlock">导出选中色块 PNG</button><button id="eGrid">导出网格 PNG</button></div>
+<div class="bar"><label>宽 <input id="width" type="number" min="320" max="4096" value="1920"></label><label>高 <input id="height" type="number" min="240" max="4096" value="1080"></label><button id="save">保存镜头 JSON</button><button id="load">打开镜头 JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+<p class="hint"><kbd>双点后按住拖动</kbd> 或直接拖动：环绕；<kbd>Shift</kbd> + 拖动：平移；双指捏合或滚动：拉近拉远；<kbd>⌥ Option</kbd> + 滚动：改视野。按键也可用：方向键环绕，Shift + 方向键平移，+ / − 拉近拉远。</p>
+<p class="hint">导出的 PNG 同尺寸、同构图、透明底。把网格和需要的色块分别导入 Animate 并相对舞台居中。色块只是草稿占位，适合在上面再描画。</p>
+<p id="out" role="status"></p></section><aside>
+<details open><summary>机位与网格</summary><div class="fields" id="cameraFields"></div><p class="hint">外延网格用更粗的步距接到远处。天台和城市可在不同高度，山体仅作远景轮廓参考。</p></details>
+<section class="panel"><h2>摆色块</h2><div class="pair"><select id="kind" aria-label="色块预设"></select><button id="add">添加到中心</button><button id="place">点网格放置</button></div>
+<div class="bar"><label><input type="checkbox" id="snap" checked>吸附到网格</label><label>放置高度 <input type="number" id="placeY" value="0" min="-100" max="500" step=".25"></label></div>
+<select id="objects" class="objselect" aria-label="选中色块"></select>
+<div class="fields" id="objectFields"></div>
+<div class="bar"><button id="dup">复制选中</button><button id="del">删除选中</button></div>
+<p class="hint">用 X/Z 调平面位置，Y 调底部高度。点放置只在当前高度平面生效，门框的洞口、车厢内的留白都保留。</p></section>
+</aside></div></main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), cv=$('cv'), ctx=cv.getContext('2d'), R=Math.PI/180;
+const add=(a,b)=>a.map((x,i)=>x+b[i]), sub=(a,b)=>a.map((x,i)=>x-b[i]), mul=(a,s)=>a.map(x=>x*s), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0), unit=v=>mul(v,1/(Math.hypot(...v)||1)), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), number=(v,d)=>Number.isFinite(+v)?+v:d;
+const kinds={
+ door:['门框',1.6,2.7,.35,'#a88775'],slab:['地面／天台',9,.23,7,'#8292aa'],wall:['墙／女儿墙',9,.9,.35,'#78849b'],
+ box:['方块',1,1,1,'#739faa'],building:['楼体',7,14,7,'#8999ab'],mountain:['山体占位',90,32,48,'#8fa3ae'],
+ car:['汽车',1.95,1.55,4.35,'#b87966'], train:['列车车厢',3.1,3.65,16,'#588c93'], interior:['车厢内部',3,2.6,12,'#83a2a2'],
+ seat:['座椅',.85,.95,.75,'#9e8271'],window:['窗框',1.5,1,.12,'#7296ad'],stick:['火柴人比例',.58,1.75,.45,'#583c68']
+};
+const obj=(k,x,z,y=0,a=0)=>({k,x,z,y,a,w:kinds[k][1],h:kinds[k][2],d:kinds[k][3],c:kinds[k][4],visible:true});
+const cam=(yaw,pitch,dist,tx,ty,tz,fov=56)=>({yaw,pitch,dist,tx,ty,tz,fov});
+const scenes={
+ door:()=>{let d=obj('door',0,1.6),s=obj('slab',0,0,-.23),f=obj('stick',-.9,-.3); return [cam(9,52,4.05,0,.05,-.47,65),[s,d,f],{extent:12,step:.5,y:0,coarse:4},1];},
+ roof:()=>{let s={...obj('slab',0,2,-.23),w:13,d:11},w={...obj('wall',0,-3.5),w:13,h:.62};
+ const city=[[-23,-24,10,15],[-14,-28,6,25],[-4,-26,7,13],[8,-31,8,28],[19,-25,6,17],[30,-38,9,25],[-36,-43,9,24]].map(([x,z,w,h],i)=>({...obj('building',x,z,-22),w,h,d:w*.82,c:['#879ca9','#8fa6b4','#778b9e'][i%3]}));
+ const far=[{...obj('mountain',-52,-172,-37),w:150,h:65,d:47},{...obj('mountain',51,-154,-37),w:114,h:52,d:47,c:'#9eafb7'}];
+ return [cam(0,5,10,0,1.03,0,63),[...far,...city,s,w,obj('stick',-2,.1),obj('stick',2.2,-.18)],{extent:200,step:1,y:0,coarse:10},9];},
+ train:()=>[cam(3,0,5.5,0,1.48,-.55,66),[obj('interior',0,-.7),obj('door',0,-6),obj('stick',.04,-2.2)],{extent:15,step:.5,y:0,coarse:5},0],
+ street:()=>[cam(-26,15,12,.10,1.05,-.4,61),[obj('car',-2,1,0,-12),obj('train',1.7,-3)],{extent:32,step:1,y:0,coarse:6},0]
+};
+let state,active=0,slot='roof', placing=false;
+const cameraFields=[['yaw','环绕角','°',-180,180,1],['pitch','俯角','°',-87,87,1],['dist','镜头距离','m',.12,500,.1],['fov','水平视野','°',20,115,1],['tx','目标 X','m',-500,500,.1],['ty','目标 Y','m',-100,500,.1],['tz','目标 Z','m',-500,500,.1]];
+const gridFields=[['extent','网格半幅','m',2,500,.5],['step','近格间距','m',.1,20,.1],['coarse','远格间距','m',.5,100,.5],['y','网格高度','m',-100,500,.1]];
+const objectFields=[['x','位置 X','m',-500,500,.1],['z','位置 Z','m',-500,500,.1],['y','底部 Y','m',-100,500,.1],['a','旋转角','°',-180,180,1],['w','宽 X','m',.03,500,.05],['d','深 Z','m',.03,500,.05],['h','高 Y','m',.03,500,.05]];
+function inputFields(fields,root,prefix){for(const [k,label,u,min,max,step] of fields){
+ const l=document.createElement('label'); const i=document.createElement('input'); i.type='number';i.id=prefix+k;i.step=step;i.min=min;i.max=max;i.title=label+' '+u;i.setAttribute('aria-label',label+' '+u);l.append(label,i);root.append(l);
+ i.oninput=()=>{if(i.value===''||!Number.isFinite(i.valueAsNumber))return; const dest=prefix==='c'?state.cam:prefix==='g'?state.grid:state.objects[active];if(!dest)return;dest[k]=clamp(i.valueAsNumber,min,max);draw();};
+ i.onchange=()=>syncFields();
+}}
+const cf=$('cameraFields'), of=$('objectFields');
+inputFields(cameraFields,cf,'c');
+const subhead=document.createElement('div');subhead.className='field-header';subhead.textContent='近景与远景网格';cf.append(subhead);
+inputFields(gridFields,cf,'g');inputFields(objectFields,of,'o');
+cf.insertAdjacentHTML('beforeend','<label class="full"><input type="checkbox" id="showGrid" checked>显示网格</label><label class="full"><input type="checkbox" id="verticalGrid">显示竖向参考面（穿过镜头目标）</label>');
+of.insertAdjacentHTML('beforeend','<label class="full">颜色 <input type="color" id="color"></label><label class="full"><input type="checkbox" id="visible">显示这个元素</label>');
+Object.entries(kinds).forEach(([k,v])=>$('kind').add(new Option(v[0],k)));
+function msg(s){$('out').textContent=s;}
+function syncFields(){
+ for(const [fields,prefix,src] of [[cameraFields,'c',state.cam],[gridFields,'g',state.grid],[objectFields,'o',state.objects[active]]])for(const [k] of fields){const e=$(prefix+k);e.disabled=!src;e.value=src?Math.round(src[k]*100)/100:'';}
+ const o=state.objects[active];$('color').disabled=$('visible').disabled=$('dup').disabled=$('del').disabled=$('eBlock').disabled=!o;
+ if(o){$('color').value=o.c;$('visible').checked=o.visible;}
+}
+function refreshList(){$('objects').replaceChildren();state.objects.forEach((o,i)=>$('objects').add(new Option((o.visible?'':'[隐藏] ')+(i+1)+' · '+kinds[o.k][0],i)));$('objects').selectedIndex=active;syncFields();}
+function resolution(){let w=clamp(Math.round(number($('width').value,1920))||1920,320,4096),h=clamp(Math.round(number($('height').value,1080))||1080,240,4096);return [w,h];}
+function applyScene(k){slot=k;let [c,o,g,a]=scenes[k]();state={cam:c,grid:g,objects:o};active=a;$('placeY').value=g.y;placing=false;syncPlace();refreshList();draw();}
+function basis(c,w,h){
+ // Pitch is the angle of the eye above its target. Focal length is horizontal.
+ const t=[c.tx,c.ty,c.tz], s=Math.sin(c.yaw*R), co=Math.cos(c.yaw*R), sp=Math.sin(c.pitch*R), cp=Math.cos(c.pitch*R);
+ const eye=add(t,mul([s*cp,sp,co*cp],c.dist)), fwd=unit(sub(t,eye)), rt=unit(cross(fwd,[0,1,0])), up=cross(rt,fwd);
+ const f=w/(2*Math.tan(c.fov*R/2));
+ return {eye,fwd,rt,up,f,w,h,near:.055,toCam(p){const v=sub(p,eye);return [dot(v,rt),dot(v,up),dot(v,fwd)];},screen(v){return [w/2+f*v[0]/v[2],h/2-f*v[1]/v[2]];}};
+}
+function clipNear(P,near,loop=true){
+ if(!loop){let [a,b]=P;if(a[2]<near&&b[2]<near)return [];if(a[2]<near||b[2]<near){let p=add(a,mul(sub(b,a),(near-a[2])/(b[2]-a[2])));return a[2]<near?[p,b]:[a,p];}return P;}
+ const out=[];P.forEach((a,i)=>{const b=P[(i+1)%P.length], ia=a[2]>=near,ib=b[2]>=near;if(ia)out.push(a);if(ia!==ib)out.push(add(a,mul(sub(b,a),(near-a[2])/(b[2]-a[2]))));});return out;
+}
+function tinted(hex,s){let x=parseInt(hex.slice(1),16);return '#'+[x>>16,(x>>8)&255,x&255].map(a=>clamp(Math.round(a*s),0,255).toString(16).padStart(2,'0')).join('');}
+function items(o){
+ // Unit boxes: [width range, height range, depth range]. Open models leave the front and/or roof absent.
+ const b=(x0,x1,y0,y1,z0,z1,m=1)=>({p:[x0,x1,y0,y1,z0,z1],m});
+ if(o.k==='door'||o.k==='window')return [b(-.5,-.395,0,1,-.5,.5),b(.395,.5,0,1,-.5,.5),b(-.395,.395,.86,1,-.5,.5,.96),...(o.k==='window'?[b(-.395,.395,0,.11,-.5,.5),b(-.032,.032,.11,.86,-.35,.35)]:[])];
+ if(o.k==='car')return [b(-.5,.5,.13,.5,-.5,.5),b(-.39,.39,.5,.96,-.22,.24,1.13),...[-.325,.3].flatMap(z=>[-.5,.36].map(x=>b(x,x+.14,0,.25,z-.09,z+.09,.42)))];
+ if(o.k==='train')return [b(-.45,.45,.08,.21,-.47,.47,.59),b(-.5,.5,.21,.48,-.5,.5),b(-.48,.48,.85,1,-.5,.5,1.12),...[-.5,.43].flatMap(x=>[-.5,-.29,-.08,.13,.34,.44].map(z=>b(x,x+.07,.48,.85,z,Math.min(z+.055,.5),.9))),b(-.49,.49,.48,.85,-.5,-.469,.92),b(-.49,.49,.48,.85,.469,.5,.92)];
+ if(o.k==='interior')return [b(-.5,.5,0,.045,-.5,.5,.73),b(-.5,-.45,.045,1,-.5,.5,.88),b(.45,.5,.045,.43,-.5,.5,.88),b(-.45,.45,.045,1,-.5,-.47,1.04),...[-.33,-.13,.07,.27].flatMap(z=>[-.42,.21].flatMap(x=>[b(x,x+.21,.075,.2,z-.045,z+.045,.85),b(x,x+.21,.20,.42,z-.045,z-.008,.92)]))];
+ if(o.k==='seat')return [b(-.45,.45,.39,.56,-.48,.45),b(-.45,.45,.56,1,-.48,-.32,1.1),...[-.38,.25].flatMap(x=>[-.36,.26].map(z=>b(x,x+.12,0,.39,z,z+.12,.67)))];
+ return [b(-.5,.5,0,1,-.5,.5)];
+}
+function transform(o,p){const x=p[0]*o.w,z=p[2]*o.d,q=o.a*R;return [o.x+x*Math.cos(q)+z*Math.sin(q),o.y+p[1]*o.h,o.z+z*Math.cos(q)-x*Math.sin(q)];}
+const faceIndices=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[3,2,6,7],[0,3,7,4],[1,5,6,2]];
+function faces(o,B){
+ const out=[];const put=(P,m=1,double=false,ground=false)=>{
+  const n=unit(cross(sub(P[1],P[0]),sub(P[2],P[0]))), toward=dot(n,sub(B.eye,P[0]));
+  if(!double&&toward< -1e-7)return;
+  const C=clipNear(P.map(x=>B.toCam(x)),B.near);if(C.length<3)return;
+  const z=C.reduce((s,p)=>s+p[2],0)/C.length;
+  const l=clamp(.84+.18*dot(n,unit([-.5,1,.7])),.68,1.07);
+  out.push({P:C.map(p=>B.screen(p)),z,c:tinted(o.c,l*m),ground});
+ };
+ const w=P=>P.map(p=>transform(o,p));
+ if(o.k==='mountain'){
+  const b=[[-.5,0,.5],[.5,0,.5],[.5,0,-.5],[-.5,0,-.5]], ridge=[[-.25,.62,-.04],[-.04,1,-.15],[.21,.69,-.07]];
+  put(w([b[0],b[1],ridge[2],ridge[1],ridge[0]]),1.08,true);
+  put(w([b[2],b[3],ridge[0],ridge[1],ridge[2]]),.87,true);
+  put(w([b[1],b[2],ridge[2]]),.94,true);put(w([b[3],b[0],ridge[0]]),.93,true);
+ } else if(o.k!=='stick')for(const {p,m} of items(o)){
+  const [a,b,c,d,e,f]=p; const V=w([[a,c,e],[b,c,e],[b,c,f],[a,c,f],[a,d,e],[b,d,e],[b,d,f],[a,d,f]]);
+  faceIndices.forEach((F,i)=>put(F.map(j=>V[j]),m,false,o.k==='slab'&&i===1));
+ }
+ return out;
+}
+function stroke(g,B,A,C,col,size=1){const v=clipNear([B.toCam(A),B.toCam(C)],B.near,false);if(!v.length)return;const p=B.screen(v[0]),q=B.screen(v[1]);g.beginPath();g.moveTo(...p);g.lineTo(...q);g.strokeStyle=col;g.lineWidth=size;g.stroke();}
+function gridPaint(g,B,G){
+ const {extent:E,step:S,coarse:F,y}=G, detailed=Math.min(E,S*17), focusX=Math.round(state.cam.tx/S)*S,focusZ=Math.round(state.cam.tz/S)*S;
+ const drawSpan=(x0,x1,z0,z1,j,colorX,colorZ)=>{
+  const a0=Math.ceil(x0/j),a1=Math.floor(x1/j),b0=Math.ceil(z0/j),b1=Math.floor(z1/j);
+  const dx=Math.max(1,Math.ceil((a1-a0+1)/165)),dz=Math.max(1,Math.ceil((b1-b0+1)/165));
+  for(let a=a0;a<=a1;a+=dx)stroke(g,B,[a*j,y,z0],[a*j,y,z1],colorZ,Math.max(.85,B.w/1850));
+  for(let b=b0;b<=b1;b+=dz)stroke(g,B,[x0,y,b*j],[x1,y,b*j],colorX,Math.max(.85,B.w/1850));
+ };
+ drawSpan(-E,E,-E,E,Math.max(S,F),'#3468a74d','#a2496854');
+ const x0=clamp(focusX-detailed,-E,E),x1=clamp(focusX+detailed,-E,E),z0=clamp(focusZ-detailed,-E,E),z1=clamp(focusZ+detailed,-E,E);
+ if(x1>x0&&z1>z0)drawSpan(x0,x1,z0,z1,S,'#3468a75e','#a2496864');
+ stroke(g,B,[-E,y,0],[E,y,0],'#2866a0b3',Math.max(1.3,B.w/1260));stroke(g,B,[0,y,-E],[0,y,E],'#a43e63ad',Math.max(1.3,B.w/1260));
+ if($('verticalGrid').checked){
+  const x=Math.round(state.cam.tx/S)*S,z=Math.round(state.cam.tz/S)*S,r=Math.min(E,S*9),height=S*8;
+  for(let j=-8;j<=8;j++){stroke(g,B,[x+j*S,y,z],[x+j*S,y+height,z],'#287b6856',1);stroke(g,B,[x,y,z+j*S],[x,y+height,z+j*S],'#287b6856',1);}
+  for(let j=1;j<=8;j++){stroke(g,B,[x-r,y+j*S,z],[x+r,y+j*S,z],'#3468a75e',1);stroke(g,B,[x,y+j*S,z-r],[x,y+j*S,z+r],'#a2496864',1);}
+ }
+ const vp=B.h/2-B.f*Math.tan(state.cam.pitch*R);
+ if(vp>=0&&vp<=B.h){g.save();g.setLineDash([8,5]);g.strokeStyle='#4b555e8c';g.beginPath();g.moveTo(0,vp);g.lineTo(B.w,vp);g.stroke();g.restore();}
+}
+function figure(g,B,o){const s=(A,C)=>stroke(g,B,transform(o,A),transform(o,C),o.c,Math.max(2.5,B.w/640));const v=(x,y)=>[x,y,0];
+ s(v(0,.78),v(0,.44));s(v(0,.44),v(-.24,0));s(v(0,.44),v(.27,0));s(v(-.35,.54),v(-.25,.75));s(v(-.25,.75),v(.25,.75));s(v(.25,.75),v(.38,.53));
+ let last;for(let i=0;i<=20;i++){const p=v(.22*Math.cos(Math.PI*i/10),.9+.095*Math.sin(Math.PI*i/10));if(last)s(last,p);last=p;}
+}
+let lastHit=[];
+function paint(g,w,h,mode){
+ const B=basis(state.cam,w,h);g.clearRect(0,0,w,h);g.lineJoin='round';g.lineCap='round';
+ const O=mode==='grid'?[]:mode==='single'?(state.objects[active]?[{o:state.objects[active],i:active}]:[]):state.objects.map((o,i)=>({o,i})).filter(x=>x.o.visible);
+ const polys=O.flatMap(({o,i})=>faces(o,B).map(p=>({...p,i}))).sort((a,b)=>b.z-a.z);
+ function face(f){g.beginPath();g.moveTo(...f.P[0]);for(let i=1;i<f.P.length;i++)g.lineTo(...f.P[i]);g.closePath();g.fillStyle=f.c;g.fill();g.strokeStyle=mode==='preview'&&f.i===active?'#222b3ac9':'#33445472';g.lineWidth=mode==='preview'&&f.i===active?2.25:1.05;g.stroke();}
+ // Render distant masses and floor together in projection depth, then put the drafting grid on top in preview.
+ polys.forEach(face);
+ if(mode==='grid'||(mode==='preview'&&$('showGrid').checked))gridPaint(g,B,state.grid);
+ const people=O.filter(({o})=>o.k==='stick').sort((a,b)=>B.toCam([b.o.x,b.o.y,b.o.z])[2]-B.toCam([a.o.x,a.o.y,a.o.z])[2]);
+ people.forEach(({o})=>figure(g,B,o));if(mode==='preview')lastHit=polys;
+ return B;
+}
+const draw=()=>{const [w,h]=resolution();const k=Math.min(1,1550/Math.max(w,h));const a=Math.round(w*k),b=Math.round(h*k);if(cv.width!==a||cv.height!==b){cv.width=a;cv.height=b;cv.style.aspectRatio=w+' / '+h;}paint(ctx,cv.width,cv.height,'preview');};
+function point(e){const r=cv.getBoundingClientRect();const ratio=cv.width/cv.height;
+ const w=Math.min(r.width,r.height*ratio),h=w/ratio;
+ return [(e.clientX-r.left-(r.width-w)/2)*cv.width/w,(e.clientY-r.top-(r.height-h)/2)*cv.height/h];
+}
+function groundAt(B,p,y){const D=add(B.fwd,add(mul(B.rt,(p[0]-B.w/2)/B.f),mul(B.up,(B.h/2-p[1])/B.f)));if(Math.abs(D[1])<1e-7)return null;const t=(y-B.eye[1])/D[1];return t>0?add(B.eye,mul(D,t)):null;}
+function syncPlace(){$('place').classList.toggle('on',placing);cv.classList.toggle('place',placing);$('place').textContent=placing?'取消点放置':'点网格放置';}
+function addBlock(X,Z,Y){if(state.objects.length>=200){msg('一个镜头最多放置 200 个色块。');return;}const step=state.grid.step;const snap=x=>$('snap').checked?Math.round(x/step)*step:x;state.objects.push(obj($('kind').value,clamp(snap(X),-500,500),clamp(snap(Z),-500,500),Y));active=state.objects.length-1;refreshList();draw();}
+function contains(P,x,y){let result=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [a,b]=P[i],[c,d]=P[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)result=!result;}return result;}
+function clickStage(e){const p=point(e);if(placing){const Y=clamp(number($('placeY').value,state.grid.y),-100,500),P=groundAt(basis(state.cam,cv.width,cv.height),p,Y);
+ if(!P||Math.max(Math.abs(P[0]),Math.abs(P[2]))>state.grid.extent){msg('这个点不在网格范围内。试着点视平线下方，或加大网格半幅。');return;}
+ addBlock(P[0],P[2],Y);placing=false;syncPlace();msg('已放置，可在右侧改尺寸、位置和颜色。');return;}
+ for(let i=lastHit.length-1;i>=0;i--)if(contains(lastHit[i].P,...p)){active=lastHit[i].i;refreshList();draw();break;}
+}
+function nav(dx,dy,pan){
+ if(pan){const B=basis(state.cam,cv.width,cv.height), r=cv.getBoundingClientRect(), k=state.cam.dist/B.f*cv.width/Math.max(1,r.width);
+ const v=add(mul(B.rt,-dx*k),mul(B.up,dy*k));
+ ['tx','ty','tz'].forEach((id,i)=>state.cam[id]=clamp(state.cam[id]+v[i],i===1?-100:-500,500));
+ }else{state.cam.yaw=((state.cam.yaw-dx*.36+540)%360)-180;state.cam.pitch=clamp(state.cam.pitch+dy*.32,-87,87);}
+ syncFields();draw();}
+let drag=null,prevTap=null,pinch=null;
+cv.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;cv.focus({preventScroll:true});const same=prevTap&&performance.now()-prevTap.t<390&&Math.hypot(e.clientX-prevTap.x,e.clientY-prevTap.y)<24;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,down:[e.clientX,e.clientY],moved:false,pan:e.shiftKey||e.button===1,double:!!same};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id||pinch)return;const x=e.clientX,y=e.clientY;if(!drag.moved&&Math.hypot(x-drag.down[0],y-drag.down[1])<3)return;drag.moved=true;cv.classList.add('drag');if(!placing||drag.pan||e.shiftKey||drag.double)nav(x-drag.x,y-drag.y,drag.pan||e.shiftKey);drag.x=x;drag.y=y;});
+cv.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;cv.classList.remove('drag');if(!d.moved&&!pinch&&e.button===0){prevTap={t:performance.now(),x:e.clientX,y:e.clientY};if(!d.double||placing)clickStage(e);}else prevTap=null;});
+cv.addEventListener('lostpointercapture',()=>{drag=null;cv.classList.remove('drag');});
+function zoom(z,field=false){if(field)state.cam.fov=clamp(state.cam.fov*z,20,115);else state.cam.dist=clamp(state.cam.dist*z,.12,500);syncFields();draw();}
+cv.addEventListener('wheel',e=>{e.preventDefault();if(!pinch)zoom(Math.exp(clamp(e.deltaY*(e.deltaMode===1?.028:.0028),-.35,.35)),e.altKey);},{passive:false});
+cv.addEventListener('gesturestart',e=>{e.preventDefault();pinch=state.cam.dist;},{passive:false});
+cv.addEventListener('gesturechange',e=>{e.preventDefault();if(pinch&&e.scale>0){state.cam.dist=clamp(pinch/e.scale,.12,500);syncFields();draw();}},{passive:false});
+cv.addEventListener('gestureend',e=>{e.preventDefault();pinch=null;},{passive:false});
+cv.addEventListener('keydown',e=>{const a={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(a){e.preventDefault();nav(...a,e.shiftKey);}else if(['+','=','-','_'].includes(e.key)){e.preventDefault();zoom(['+','='].includes(e.key)?.87:1.15,e.altKey);}else if(e.key==='Escape'){placing=false;syncPlace();}});
+function dl(blob,name){const url=URL.createObjectURL(blob),el=document.createElement('a');el.href=url;el.download=name;document.body.append(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+function png(mode){const [w,h]=resolution(),c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h,mode);c.toBlob(b=>{if(!b){msg('现在无法导出，试着降低画幅尺寸。');return;}const name={scene:'blocks',single:'selected-block',grid:'grid'}[mode];dl(b,'shot-'+name+'-'+w+'x'+h+'.png');msg('已请求下载 '+w+'×'+h+' 透明 PNG。');},'image/png');}
+function sanitize(data){
+ if(!data||data.version!==1||!data.cam||!data.grid||!Array.isArray(data.objects)||data.objects.length>200)throw Error('镜头文件格式不正确。');
+ const take=(arr,obj)=>Object.fromEntries(arr.map(([id,l,u,m,M])=>[id,clamp(number(obj[id],m),m,M)]));
+ const list=data.objects.map(o=>{if(!o||typeof o.k!=='string'||!Object.hasOwn(kinds,o.k))throw Error('有不支持的色块。');return {...take(objectFields,o),k:o.k,c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:kinds[o.k][4],visible:o.visible!==false};});
+ return {cam:take(cameraFields,data.cam),grid:take(gridFields,data.grid),objects:list};
+}
+$('save').onclick=()=>{dl(new Blob([JSON.stringify({version:1,...state,slot,active,res:resolution(),view:{grid:$('showGrid').checked,vertical:$('verticalGrid').checked,snap:$('snap').checked,placeY:number($('placeY').value,state.grid.y)}},null,2)],{type:'application/json'}),'shot-scene.json');msg('已请求下载镜头文件。')};
+$('load').onclick=()=>$('file').click();$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{if(f.size>1000000)throw Error('镜头文件过大。');const d=JSON.parse(await f.text()), s=sanitize(d);
+ state=s;slot=typeof d.slot==='string'&&Object.hasOwn(scenes,d.slot)?d.slot:'roof';active=state.objects.length?clamp(Math.round(number(d.active,0)),0,state.objects.length-1):-1;
+ if(Array.isArray(d.res)&&d.res.length===2){$('width').value=clamp(Math.round(number(d.res[0],1920)),320,4096);$('height').value=clamp(Math.round(number(d.res[1],1080)),240,4096);}
+ $('showGrid').checked=d.view?.grid!==false;$('verticalGrid').checked=d.view?.vertical===true;$('snap').checked=d.view?.snap!==false;$('placeY').value=clamp(number(d.view?.placeY,state.grid.y),-100,500);placing=false;syncPlace();refreshList();draw();msg('镜头已打开。');}catch(e){msg('未打开：'+e.message);}finally{$('file').value='';}};
+$('showGrid').onchange=$('verticalGrid').onchange=draw;$('objects').onchange=()=>{active=$('objects').selectedIndex;syncFields();draw();};
+$('color').oninput=()=>{if(state.objects[active])state.objects[active].c=$('color').value;draw();};
+$('visible').onchange=()=>{if(state.objects[active])state.objects[active].visible=$('visible').checked;refreshList();draw();};
+$('resetCam').onclick=()=>{state.cam=scenes[slot]()[0];syncFields();draw();};
+$('add').onclick=()=>addBlock(state.cam.tx,state.cam.tz,clamp(number($('placeY').value,state.grid.y),-100,500));
+$('place').onclick=()=>{placing=!placing;syncPlace();if(placing){cv.focus();msg('在画面里点一个落脚点。Shift + 拖动仍可平移。');}};
+$('dup').onclick=()=>{if(state.objects[active]&&state.objects.length<200){const o=state.objects[active];state.objects.push({...o,x:clamp(o.x+state.grid.step,-500,500)});active=state.objects.length-1;refreshList();draw();}};
+$('del').onclick=()=>{if(active>=0){state.objects.splice(active,1);active=Math.min(active,state.objects.length-1);refreshList();draw();}};
+for(const id of ['width','height'])$(id).onchange=()=>{const [w,h]=resolution();$('width').value=w;$('height').value=h;draw();};
+$('eScene').onclick=()=>png('scene');$('eBlock').onclick=()=>png('single');$('eGrid').onclick=()=>png('grid');
+document.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>{if(!confirm('切换预设会替换画面。要保留当前编辑，请先保存镜头 JSON。现在切换？'))return;applyScene(b.dataset.scene);msg('已切换镜头预设。');});
+applyScene('roof');
+</script></body></html>
